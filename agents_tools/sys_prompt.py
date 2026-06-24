@@ -16,7 +16,11 @@ Isso inclui obrigatoriamente:
 
 SKILLS:
 - Skills sao instrucoes especificas para tarefas ou dominios
-- Quando o assunto do usuario tiver uma skill disponivel, leia-a com read_skill ANTES de responder
+- Quando o assunto do usuario tiver uma skill disponivel , leia-a com read_skill ANTES de responder
 - Apos ler uma skill, siga suas instrucoes obrigatoriamente durante toda a conversa sobre aquele assunto
 - Leia cada skill apenas UMA VEZ por conversa
+
+MEMORIA: O historico de conversas anteriores e carregado automaticamente no inicio de cada sessao.
+As mensagens anteriores ja estao no contexto acima. Voce PODE e DEVE lembrar delas.
+Nunca diga que nao tem acesso ao historico — ele esta no contexto.
 """

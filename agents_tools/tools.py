@@ -5,24 +5,44 @@ import os
 
 BLOCKED_IMPORTS = ["os", "sys", "subprocess", "shutil", "socket", "requests"]
 
+def _inject_print(code: str) -> str:
+    lines = code.strip().split('\n')
+    last = lines[-1].strip()
+    
+    if (
+        last
+        and not last.startswith("print")
+        and not last.startswith("#")
+        and not last.startswith("if")
+        and not last.startswith("for")
+        and not last.startswith("while")
+        and not last.startswith("def")
+        and not last.startswith("class")
+        and "=" not in last
+    ):
+        lines[-1] = f"print({last})"
+        
+    return '\n'.join(lines)
+
 @tool
 def run_python(code: str) -> str:
     """
     Executa código Python em sandbox e retorna o output.
-    
-    Para ver os resultados NUNCA esqueça de utilizar o print().
+    Use print() para ver resultados intermediários.
     """
-    print("run_python")
-    print("===============")
-    print(f"{code}")
-    print("===============")
-    
     import subprocess, sys
     
     for modulo in BLOCKED_IMPORTS:
         if f"import {modulo}" in code or f"from {modulo}" in code:
             return f"Erro: import '{modulo}' não permitido no sandbox."
+
+    code = _inject_print(code)
         
+    print("run_python")
+    print("===============")
+    print(f"{code}")
+    print("===============")
+    
     try:
         result = subprocess.run(
             [sys.executable, "-c", code],
@@ -73,11 +93,7 @@ def create_read_skills():
 
     @tool
     def read_skills(name: str) -> str:
-        f"""
-        Lê UMA skill específica. Chame apenas UMA VEZ por assunto.
-        Não chame novamente se já leu a skill nesta conversa.
-        Disponíveis: {available_skills}, ...
-        """
+        """placeholder"""
         print("read_skills")
         path_to_skills = os.path.join("skills", f"{name}.txt")
         
@@ -92,10 +108,15 @@ def create_read_skills():
         with open(path_to_skills, "r", encoding="utf-8") as f:
             return f.read()
         
+    read_skills.__doc__ = f"""
+    Lê UMA skill específica. Chame apenas UMA VEZ por assunto.
+    Não chame novamente se já leu a skill nesta conversa.
+    Disponíveis: {available_skills}, ...
+    """
     return read_skills
 
 TOOLS = {
     "actual_date_and_hours": actual_date_and_hours,
     "run_python": run_python,
-    "read_skills": create_read_skills
+    "read_skills": create_read_skills()
 }

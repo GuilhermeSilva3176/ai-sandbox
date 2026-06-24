@@ -1,8 +1,30 @@
 SKILL: AI-SANDBOX
-Projeto: chatbot local com Ollama + LangChain
-Estrutura:
-  main.py          → loop principal, chat(), historico
-  agents_tools/    → tools (TOOLS dict) e sys_prompt
-  helpers/         → remove_emojis, format_text
-Stack: Python 3.14, qwen3:8b, LangChain, Ollama
-Convencoes: tools como @tool decorator, TOOLS como dict
+
+Contexto: Use quando o usuário pedir ajuda para modificar, entender ou evoluir o projeto ai-sandbox.
+
+ESTRUTURA DO PROJETO:
+main.py              → loop principal, historico, chat(), comandos internos
+agents_tools/
+  tools.py           → tools do modelo (TOOLS como dict {nome: func})
+  sys_prompt.py      → SYS_PROMPT com personalidade e regras
+helpers/
+  format_text.py     → remove_emojis()
+skills/              → arquivos .txt lidos pelo modelo via read_skill
+
+STACK:
+- Python 3.14, venv
+- LangChain + langchain-ollama
+- Ollama local (qwen3:8b, num_ctx=16384)
+- GPU: RTX 5060 8GB VRAM
+
+PADROES DO PROJETO:
+- Tools: decorator @tool do LangChain, registradas em TOOLS dict
+- Historico: lista de SystemMessage, HumanMessage, AIMessage, ToolMessage
+- Skills: lidas via read_skill, arquivos .txt em skills/
+- Comandos internos: /tokens, /summarize (tratados no while loop, nao sao tools)
+
+REGRAS:
+- Novas tools vao em tools.py e devem ser adicionadas ao dict TOOLS
+- Novas skills vao em skills/ como arquivos .txt
+- Mudancas de comportamento do modelo vao em sys_prompt.py
+- Utilitarios de formatacao vao em helpers/format_text.py

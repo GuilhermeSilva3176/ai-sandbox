@@ -2,24 +2,25 @@ from langchain_ollama import ChatOllama
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage, AIMessage
 from agents_tools.sys_prompt import SYS_PROMPT
 from agents_tools.tools import TOOLS
-from helpers import remove_emojis
+from helpers import remove_emojis, load_last_chat, save_chat
 
 llm_model = ChatOllama(model="qwen3:8b", think=False, num_ctx=16384)
 llm = llm_model.bind_tools(list(TOOLS.values()))
 
-# por enquanto histórico apenas local temporário.
-historico = [SystemMessage(content=SYS_PROMPT)]
-TOKEN_LIMIT = 15000
+TOKEN_LIMIT = 16384
+tokens = {"input": 0, "output": 0}
 
-tokens = {"entrada": 0, "saida": 0}
+history = [SystemMessage(content=SYS_PROMPT)]
+last_chat = load_last_chat()
+if last_chat:
+    history.extend(last_chat)
+    history.append(AIMessage(content="[Conversa anterior restaurada. Tenho acesso ao historico acima.]"))
+    print(f"[{len(last_chat)} mensagens carregadas]")
 
 def summarize_history():
-    total = tokens["entrada"] + tokens["saida"]
-    if total < TOKEN_LIMIT * 0.75:
-        return
-    
-    old_messages = historico[1: -4]
+    old_messages = history[1: -4]
     if not old_messages:
+        print("[nada para sumarizar]")
         return
     
     resume_response = llm_model.invoke([
@@ -27,32 +28,37 @@ def summarize_history():
         HumanMessage(content=str(old_messages))
     ])
     
-    del historico[1: -4]
-    historico.insert(1, AIMessage(content=f"[Resumo da conversa anterior: {resume_response.content}]"))
+    del history[1: -4]
+    history.insert(1, AIMessage(content=f"[Resumo da conversa anterior: {resume_response.content}]"))
     
-    tokens["entrada"] = 0
-    tokens["saida"] = 0
+    tokens["input"] = 0
+    tokens["output"] = 0
 
 def chat(mensagem):
-    historico.append(HumanMessage(content=mensagem))
+    history.append(HumanMessage(content=mensagem))
     
     while True:
-        response = llm.invoke(historico)
+        response = llm.invoke(history)
         
         if response.usage_metadata:
-            tokens["entrada"] += response.usage_metadata.get("input_tokens", 0)
-            tokens["saida"] += response.usage_metadata.get("output_tokens", 0)
-        
-        clean_content = remove_emojis(response.content)
-        historico.append(AIMessage(content=clean_content))
+            tokens["input"] += response.usage_metadata.get("input_tokens", 0)
+            tokens["output"] += response.usage_metadata.get("output_tokens", 0)
         
         if not response.tool_calls:
+            clean_content = remove_emojis(response.content)
+            history.append(AIMessage(content=clean_content))
+            save_chat(history)
             return clean_content
+        
+        history.append(AIMessage(
+            content=remove_emojis(response.content),
+            tool_calls=response.tool_calls
+        ))
         
         for tool_call in response.tool_calls:
             tool_fn = TOOLS[tool_call["name"]]
             result = tool_fn.invoke(tool_call["args"])
-            historico.append(ToolMessage(
+            history.append(ToolMessage(
                 content=str(result),
                 tool_call_id=tool_call["id"]
             ))
@@ -60,14 +66,15 @@ def chat(mensagem):
 while True:
     entrada = input("Você: ")
     if entrada.lower() in ["sair", "exit", "quit"]:
+        save_chat(history)
         break
     
     if entrada.lower() == "/tokens":
-        total = tokens["entrada"] + tokens["saida"]
-        print(f"Entrada : {tokens['entrada']}")
-        print(f"Saida   : {tokens['saida']}")
+        total = tokens["input"] + tokens["output"]
+        print(f"Input : {tokens['input']}")
+        print(f"Output   : {tokens['output']}")
         print(f"Total   : {total} / {TOKEN_LIMIT}")
-        print(f"Uso     : {round(total / TOKEN_LIMIT * 100)}%")
+        print(f"Usage     : {round(total / TOKEN_LIMIT * 100)}%")
         continue
     
     if entrada.lower() == "/summarize":
