@@ -1,0 +1,8 @@
+SKILL: AI-SANDBOX
+Projeto: chatbot local com Ollama + LangChain
+Estrutura:
+  main.py          → loop principal, chat(), historico
+  agents_tools/    → tools (TOOLS dict) e sys_prompt
+  helpers/         → remove_emojis, format_text
+Stack: Python 3.14, qwen3:8b, LangChain, Ollama
+Convencoes: tools como @tool decorator, TOOLS como dict
